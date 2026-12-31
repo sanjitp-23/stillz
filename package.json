@@ -1,8 +1,16 @@
 {
   "name": "stillz",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.js", "test": "node --test", "reset-password": "node accounts.js reset" }
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "reset-password": "node --env-file-if-exists=.env.local admin.js reset",
+    "backup": "node --env-file-if-exists=.env.local admin.js backup",
+    "restore": "node --env-file-if-exists=.env.local admin.js restore"
+  },
+  "dependencies": { "@neondatabase/serverless": "^1.2.2" },
+  "devDependencies": { "@electric-sql/pglite": "^0.6.4" }
 }

@@ -34,7 +34,7 @@ function enter(r) {
 }
 function out() { clearTimeout(timer); me = null; next = null; synced = ''; }
 
-export async function whoami() { const r = await call('GET', 'me'); return r.user ? enter(r) : null; }
+export async function whoami() { const r = await call('GET', 'me'); if (r.code !== 200) throw r; return r.user ? enter(r) : null; }
 export async function signUp(name, password) { const d = enter(await ask('POST', 'signup', { name, password })); tellOthers(); return d; }
 export async function logIn(name, password) { const d = enter(await ask('POST', 'login', { name, password })); tellOthers(); return d; }
 export async function logOut() { await flush(); await ask('POST', 'logout', {}); out(); tellOthers(); }

@@ -409,8 +409,8 @@ addEventListener('popstate', () => { if (location.hash === '#wrapped') return; r
 document.fonts.load('900 100px Anybody').finally(() => { fitName(); refresh(); });
 // Someone who is logged in lands straight in their journal. Everyone else meets the front door.
 {
-  let d = null, down = false; try { d = await whoami(); } catch { down = true; }
-  if (d) { read(d); freshen(d); } else { shelf(); if (down) msg.textContent = 'Couldn’t reach Stillz. Check your connection and reload the page.'; }
+  let d = null, down = false; try { d = await whoami(); } catch (e) { down = e?.code === 503 ? e.error : 'Couldn’t reach Stillz. Check your connection and reload the page.'; }
+  if (d) { read(d); freshen(d); } else { shelf(); if (down) msg.textContent = down; }
   document.body.classList.remove('early'); if (!d) fitName();
   if (location.pathname !== '/') route();
 }
