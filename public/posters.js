@@ -105,17 +105,17 @@ export const toFilm = p => {
   const said = +(p.title.match(/\((\d{4}) /) || d.match(/^(\d{4})\b/) || [])[1];
   return { title: p.title.replace(/\s*\((?:\d{4} )?(?:[A-Z][\w-]+ )?(?:film|TV series|TV program|TV programme|miniseries|TV special)\)$/, '').replace(/^'(?=\d)/, ''), year: ys.includes(said) ? said : Math.min(...ys), by: (d.match(/\b(?:directed )?by (.+)$/) || [])[1]?.replace(/ in \d{4}$/, '') || '', poster: art(p), facts: factsOf(p) };
 };
-export async function searchFilms(text, signal) {
+export async function searchFilms(text, signal, year) {
   const q = text.trim(); if (!q) return [];
   const get = async p => { const r = await ask(p, signal); return (r.pages || []).sort((a, b) => a.index - b.index); };
-  const all = await Promise.allSettled([get({ generator: 'prefixsearch', gpssearch: q, gpslimit: '20' }), get({ generator: 'search', gsrsearch: `${q.replace(/[^\p{L}\p{N}'’]+/gu, ' ')} film`, gsrlimit: '12' })]);
+  const all = await Promise.allSettled([get({ generator: 'prefixsearch', gpssearch: q, gpslimit: '20' }), get({ generator: 'search', gsrsearch: `${q.replace(/[^\p{L}\p{N}'’]+/gu, ' ')}${year ? ' ' + year : ''} film`, gsrlimit: year ? '20' : '12' })]);
   // Half-typed words in the middle of the alphabet need a wildcard, which ranks worse, so it goes last.
   if (all.flatMap(a => a.value || []).filter(p => yearsOf(p).length).length < 3) all.push(...await Promise.allSettled([get({ generator: 'search', gsrsearch: `${q.replace(/[^\p{L}\p{N}'’]+/gu, ' ').trim()}* hastemplate:"Infobox film"`, gsrlimit: '10' })]));
   if (all.every(a => a.status === 'rejected')) throw all[0].reason;
   const seen = new Set(), want = plain(q), out = [];
-  for (const p of all.flatMap(a => a.value || [])) { const f = toFilm(p); if (!f || seen.has(keyOf(f))) continue; seen.add(keyOf(f)); out.push(f); cache.set(keyOf(f), f.facts); }
+  for (const p of all.flatMap(a => a.value || [])) { const f = toFilm(p); if (!f || seen.has(keyOf(f)) || (year && f.year !== +year)) continue; seen.add(keyOf(f)); out.push(f); cache.set(keyOf(f), f.facts); }
   const score = f => { const t = plain(f.title), the = t.replace(/^the/, ''); return t === want || the === want ? 0 : t.startsWith(want) || the.startsWith(want) ? 1 : t.includes(want) ? 2 : 3; };
-  return out.map((f, i) => [score(f), i, f]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 12);
+  return out.map((f, i) => [score(f), i, f]).filter(x => !year || x[0] < 3).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 12);
 }
 // Wikipedia spells ordinals out.
 function ordinals(t) { return t.replace(/\b1st\b/gi, 'first').replace(/\b2nd\b/gi, 'second').replace(/\b3rd\b/gi, 'third'); }

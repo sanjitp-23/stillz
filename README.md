@@ -11,7 +11,7 @@ A film journal for people who love cinema: a diary with notes and cinema visits,
 - **Without an account** (`public/store.js`): the journal stays in that browser. After signing up, its owner is offered to move it in. "Back up my journal" saves any journal as a file that can be opened again.
 - **Letterboxd**: an ID gives the latest films from the public feed (about 10). The ZIP from letterboxd.com/settings/data gives everything. Importing again keeps notes, cinema visits, playlists, top 10s and films logged here.
 - **Playlists**: made by hand, or written by the diary itself: liked, five stars, cinema, rewatched, by language, by genre.
-- **Top 10**: from ratings until someone drags a film, and then their order is kept. Saved per year.
+- **Top 10**: only films released that year, from ratings until someone drags a film, and then their order is kept. Saved per year.
 - **Badges** (`public/badges.js`): each rule reads the whole journal, so an import can unlock several.
 - **Wrap** (`public/slides.js`, `public/games.js`): topics only appear when the diary supports them.
 - **Film facts** (`public/posters.js`): posters, languages, genres and film search come from English Wikipedia, asked by the visitor's browser because Wikipedia limits requests per address. Film titles, years and search words are all that is sent. A film counts as found only when the title and year agree. Languages are every language Wikipedia lists for a film, not only the main one. Many posters are non-free images, so check the rights before running this as a public site.

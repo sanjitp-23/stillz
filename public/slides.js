@@ -77,7 +77,9 @@ const chart = (vals, labels) => {
 
 export function build(d) {
   const s = d.stats, out = [], add = (bg, say, html, o = {}) => out.push({ bg, fg: bg === C.ink ? '#fff' : INK, say, html, ms: 6500, ...o });
-  d.top = topOf(d, s, d.full);
+  // With too few films from this year to rank, the countdown covers everything watched in it and says so.
+  d.top = topOf(d, s, d.full); d.span = d.full ? ' of ' + d.full : ''; d.wide = !!d.full && d.top.length < 3;
+  if (d.wide) { d.top = s.top; d.span = ' watched in ' + d.full; }
   const name = d.name, G = makeGames(s, !!d.full), reel = s.list.slice(0, 14);
 
   const fan = s.list.filter(e => e.poster || d.full).slice(0, 7), mid = (fan.length - 1) / 2;
@@ -185,11 +187,10 @@ export function build(d) {
     add(C.blue, `${h} ${line}`, `<div class="in"><h2>${words(h)}</h2><p class="up">${line}</p>${small ? `<div class="chart stars">${cols}</div>` : chart(s.stars, lab)}</div>`);
   }
   if (d.top.length >= 3) {
-    const fresh = d.full ? s.ranked.filter(e => e.year === +d.full).slice(0, 10) : [];
-    add(C.ink, `Your top ${d.top.length}${d.full ? ' of ' + d.full : ''}, counting down.`,
-      () => `<b class="ghost" aria-hidden="true"></b><div class="in ten"><h2></h2>${fresh.length >= 3 ? `<div class="seg up"><button data-own data-set="all" aria-pressed="true">Everything I watched</button><button data-own data-set="new" aria-pressed="false">${d.full} releases</button></div>` : ''}<div class="flow" data-own></div><p class="why"></p></div>`,
-      { ms: d.top.length * 1300 + 5000, light: true, show: (el, api) => countdown(el, d, { all: d.top, new: fresh }, api) });
-    add(C.ink, () => `Your favourite${d.full ? ' film of ' + d.full : ''}: ${d.top[0].title}.`, '<div class="in fav"></div>',
+    add(C.ink, `Your top ${d.top.length}${d.span}, counting down.`,
+      () => `<b class="ghost" aria-hidden="true"></b><div class="in ten"><h2></h2><div class="flow" data-own></div><p class="why"></p></div>`,
+      { ms: d.top.length * 1300 + 5000, light: true, show: (el, api) => countdown(el, d, api) });
+    add(C.ink, () => `Your favourite${d.full ? ' film' + d.span : ''}: ${d.top[0].title}.`, '<div class="in fav"></div>',
       { ms: 11000, light: true, show: (el, api) => favourite(el, d, api), move: tiltAll });
     add(C.white, () => `Your top ${d.top.length}: ${d.top.map(e => e.title).join(', ')}`,
       () => `<div class="in board"><h2>${words(d.full ? `${name}'s ${d.full}.` : `${name}'s top ${d.top.length}.`)}</h2><div class="spread"><div class="mosaic">${poster(d.top[0], '--i:0')}<div class="rest">${d.top.slice(1).map((e, i) => poster(e, `--i:${i + 1}`)).join('')}</div></div><ol>${d.top.map((e, i) => `<li style="--i:${i}"><b>${i + 1}</b><span>${esc(e.title)}</span></li>`).join('')}</ol></div><div class="acts up"><button data-own data-act="ten">Save my top ${d.top.length}</button></div></div>`,
@@ -219,7 +220,7 @@ const when = e => `${dayName(e.date)} ${nice(e.date)}`;
 const fact = e => !e.date ? 'You put this one here yourself.' : e.views > 1 ? `Watched ${e.views === 2 ? 'twice' : e.views + ' times'}, last on ${when(e)}.` : e.again ? `You came back to it on ${when(e)}.` : `You watched it on ${when(e)}.`;
 const tiltAll = (el, x, y) => { el.style.setProperty('--ry', x * 26 + 'deg'); el.style.setProperty('--rx', y * -18 + 'deg'); el.style.setProperty('--sx', x * 100 + 50 + '%'); };
 
-function countdown(el, d, sets, api) {
+function countdown(el, d, api) {
   const flow = el.querySelector('.flow'), why = el.querySelector('.why'), ghost = el.querySelector('.ghost'), head = el.querySelector('h2');
   let list, cards, pos = 0, shown = -1, clock = null, grab = null;
   const place = () => cards.forEach((c, i) => {
@@ -239,9 +240,9 @@ function countdown(el, d, sets, api) {
     if (rank === 1) burst(el.clientWidth / 2, el.clientHeight * .5, el);
   };
   const stop = () => { clearInterval(clock); clock = null; };
-  const load = key => {
-    stop(); list = [...sets[key]].reverse(); shown = -1; pos = 0;
-    head.innerHTML = words(key === 'new' ? `Your top ${list.length} new films.` : `Your top ${list.length}${d.full ? ' of ' + d.full : ''}.`);
+  const load = () => {
+    stop(); list = [...d.top].reverse(); shown = -1; pos = 0;
+    head.innerHTML = words(`Your top ${list.length}${d.span}.`);
     flow.innerHTML = list.map((e, i) => `<button class="slot" data-own aria-label="Number ${list.length - i}, ${esc(e.title)}">${card(e, { rank: list.length - i })}</button>`).join('');
     cards = [...flow.children];
     // The page has no colour for a poster until it has loaded, so repaint as they arrive.
@@ -260,8 +261,7 @@ function countdown(el, d, sets, api) {
   flow.onpointercancel = () => { grab = null; flow.classList.remove('drag'); settle(Math.round(pos)); };
   cards = [];
   flow.addEventListener('focusin', e => { const i = cards.indexOf(e.target.closest('.slot')); if (i >= 0 && !grab && e.target.matches(':focus-visible')) { stop(); settle(i); } });
-  el.querySelectorAll('.seg button').forEach(b => { b.onclick = () => { el.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b)); load(b.dataset.set); }; });
-  load('all');
+  load();
 }
 
 function favourite(el, d, api) {
@@ -269,11 +269,11 @@ function favourite(el, d, api) {
   const draw = fresh => {
     const e = d.top[0], same = s.ranked.filter(f => f.rating === e.rating).length, h = hueOf(e);
     const lines = [e.rating && (same === 1 ? `The only film you gave ${stars(e.rating)}.` : `One of ${same} films you gave ${stars(e.rating)}.`), fact(e), e.like && 'You gave it a heart, too.'].filter(Boolean);
-    box.innerHTML = `<div class="stagecard">${card(e, { rank: 1 })}</div><div class="tale"><p class="up">${esc(d.name)}, your film${d.full ? ' of ' + d.full : ''} is</p><h2>${words(e.title)}</h2>${lines.map((l, i) => `<p class="fact" style="--i:${i}">${esc(l)}</p>`).join('')}<button class="skip" data-own data-pick>Not this one? Choose yours</button><div class="picker" hidden>${d.top.slice(1).map((f, i) => `<button data-own data-i="${i + 1}" aria-label="Make ${esc(f.title)} number one">${poster(f)}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="stagecard">${card(e, { rank: 1 })}</div><div class="tale"><p class="up">${esc(d.name)}, your film${d.span} is</p><h2>${words(e.title)}</h2>${lines.map((l, i) => `<p class="fact" style="--i:${i}">${esc(l)}</p>`).join('')}${d.wide ? '' : '<button class="skip" data-own data-pick>Not this one? Choose yours</button>'}<div class="picker" hidden>${d.top.slice(1).map((f, i) => `<button data-own data-i="${i + 1}" aria-label="Make ${esc(f.title)} number one">${poster(f)}</button>`).join('')}</div></div>`;
     el.style.setProperty('--bg', h.deep); api.paint(h.deep);
     tint(e).then(h => { if (!el.isConnected || d.top[0] !== e) return; el.style.setProperty('--bg', h.deep); api.paint(h.deep); paintCards(box, [e]); });
     const open = box.querySelector('[data-pick]'), picker = box.querySelector('.picker');
-    open.onclick = () => { open.hidden = true; picker.hidden = false; api.stay(); };
+    if (open) open.onclick = () => { open.hidden = true; picker.hidden = false; api.stay(); };
     picker.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const f = d.top[+b.dataset.i]; d.top = crown(d.top, f.title + '|' + f.year); d.onTop?.(d.top); draw(true); say(`${f.title} is your number one`); api.restart(); };
     if (fresh) burst(el.clientWidth * .3, el.clientHeight * .4, el);
   };

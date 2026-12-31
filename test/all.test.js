@@ -136,9 +136,15 @@ test('journal: a refused lookup is asked again, a real miss waits', () => {
 });
 
 test('top ten: a hand-made order wins and may hold films outside the diary', () => {
-  const s = compute([e({ title: 'A', rating: 5 }), e({ title: 'B', rating: 1 })]);
-  const t = topOf({ tops: { 2026: [{ title: 'B', year: 2010 }, { title: 'Z', year: 1999 }] } }, s, '2026');
+  const s = compute([e({ title: 'A', year: 2026, rating: 5 }), e({ title: 'B', year: 2026, rating: 1 })]);
+  const t = topOf({ tops: { 2026: [{ title: 'B', year: 2026 }, { title: 'Old', year: 1999 }, { title: 'Z', year: 2026 }] } }, s, '2026');
   assert.deepEqual(t.map(f => f.title), ['B', 'Z']); assert.equal(t[0].rating, 1); assert.equal(t[1].date, undefined);
+});
+test('top ten: a year ranks only films released that year', () => {
+  const s = compute([e({ title: 'Classic', year: 1950, rating: 5 }), ...Array.from({ length: 12 }, (_, i) => e({ title: 'n' + i, year: 2026, rating: 3 })), e({ title: 'Best', year: 2026, rating: 4.5 })]);
+  const t = topOf({ tops: {} }, s, '2026'); assert.equal(t.length, 10); assert.equal(t[0].title, 'Best'); assert.ok(t.every(f => f.year === 2026));
+  assert.equal(topOf({ tops: { 2026: [{ title: 'Classic', year: 1950 }] } }, s, '2026')[0].title, 'Best');
+  assert.equal(topOf({ tops: {} }, s, undefined)[0].title, 'Classic'); assert.deepEqual(topOf({ tops: {} }, null, '2026'), []);
 });
 
 test('film facts: titles match on year and spelling, not on wishful thinking', () => {

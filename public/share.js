@@ -50,7 +50,7 @@ export async function tenImage(d) {
   const { cv, g, text, art, sign } = await sheet(), top = d.top, imgs = await pics(top), hue = hueOf(top[0]);
   g.fillStyle = hue.deep; g.fillRect(0, 0, W, H);
   g.fillStyle = '#fff'; text(d.name, 80, 210, 120, 900, W - 160);
-  g.fillStyle = '#ffffffe0'; text(d.sub || `top ${top.length}${d.full ? ' of ' + d.full : ''}`, 80, 300, d.sub ? 50 : 76, 900, W - 160);
+  g.fillStyle = '#ffffffe0'; text(d.sub || `top ${top.length}${d.span || ''}`, 80, 300, d.sub ? 50 : 76, 900, W - 160);
   const h = 660, w = 440, x0 = 80, y0 = 370, gap = 14, sh = (h - 2 * gap) / 3, sw = sh * 2 / 3;
   art(top[0], imgs[0], x0, y0, w, h, 22);
   top.slice(1).forEach((e, i) => art(e, imgs[i + 1], x0 + w + 20 + (i % 3) * (sw + gap), y0 + Math.floor(i / 3) * (sh + gap), sw, sh, 10));

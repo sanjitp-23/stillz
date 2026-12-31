@@ -52,11 +52,13 @@ export function forget(id) {
 /* ---------- top ten ---------- */
 export const picked = d => { try { return d.id && d.full ? localStorage.getItem(`${K}@pick:${d.id.toLowerCase()}:${d.full}`) : null; } catch { return null; } };
 export const crown = (top, key) => { const i = top.findIndex(e => art(e) === key); return i > 0 ? [top[i], ...top.slice(0, i), ...top.slice(i + 1)] : [...top]; };
-// The order someone set by hand wins; otherwise their ratings decide.
+// A year's top ten holds films released that year. The order someone set by hand wins; otherwise their ratings decide.
+export const releasedIn = year => f => +f.year === +year;
 export function topOf(d, stats, year) {
-  const mine = d.tops?.[year];
-  if (!mine?.length) return crown(stats.top, picked({ ...d, full: year }));
-  const by = new Map(stats.every.map(e => [art(e), e]));
+  if (!year) return stats.top;
+  const mine = (d.tops?.[year] || []).filter(releasedIn(year));
+  if (!mine.length) return stats ? crown(stats.ranked.filter(releasedIn(year)).slice(0, 10), picked({ ...d, full: year })) : [];
+  const by = new Map((stats?.every || []).map(e => [art(e), e]));
   return mine.map(f => by.get(art(f)) || { ...f, rating: null, like: false, views: 0 });
 }
 

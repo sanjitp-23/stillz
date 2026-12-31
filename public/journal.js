@@ -1,6 +1,6 @@
 import { compute, films, MONTHS, DAYS } from './stats.js';
 import { $, esc, calm, C, stars, nice, words, poster, fit, burst, tint, hueOf, card, paintCards, lazy, dayName } from './ui.js';
-import { keep, art, put, drop, topOf, autoLists, yearsOf, today, dress } from './store.js';
+import { keep, art, put, drop, topOf, releasedIn, autoLists, yearsOf, today, dress } from './store.js';
 import { findFacts, searchFilms } from './posters.js';
 import { progress, award, seal } from './badges.js';
 import { tenImage } from './share.js';
@@ -99,8 +99,9 @@ dlg.addEventListener('close', () => { dlg.replaceChildren(); dlg.style.removePro
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
 // many: keep the dialog open and tick films off as they are added.
-function search({ title, pick, spot, many, has = () => false, from = [] }) {
-  show(`<button class="x" aria-label="Close"></button><h2>${esc(title)}</h2><input class="find" type="search" placeholder="Film title" aria-label="Film title" autocomplete="off" spellcheck="false" enterkeyhint="search"><p class="hint" role="status"></p><div class="hits"></div>`, spot);
+function search({ title, pick, spot, many, has = () => false, from = [], only }) {
+  const fits = only ? releasedIn(only) : () => true;
+  show(`<button class="x" aria-label="Close"></button><h2>${esc(title)}</h2><input class="find" type="search" placeholder="${only ? `Film released in ${only}` : 'Film title'}" aria-label="Film title" autocomplete="off" spellcheck="false" enterkeyhint="search"><p class="hint" role="status"></p><div class="hits"></div>`, spot);
   dlg.className = 'search'; dlg.style.removeProperty('--deep');
   const input = dlg.querySelector('input'), hits = dlg.querySelector('.hits'), hint = dlg.querySelector('.hint');
   const seen = [...new Map([...d.entries].sort((a, b) => b.date.localeCompare(a.date)).map(e => [art(e), e])).values()];
@@ -111,8 +112,8 @@ function search({ title, pick, spot, many, has = () => false, from = [] }) {
     lazy(hits);
   };
   const byHand = () => `<button data-hand class="hand-add"><b>${esc(q)}</b><small>Not here? Add it yourself</small></button>`;
-  const idle = () => { const l = (from.length ? from : seen).slice(0, 12); paint(l); hint.textContent = l.length ? (from.length ? 'From your diary' : 'Recently in your diary') : ''; };
-  const near = () => { const w = q.toLowerCase(); return seen.filter(e => e.title.toLowerCase().includes(w)).slice(0, 6); };
+  const idle = () => { const l = (from.length || only ? from : seen).slice(0, 12); paint(l); hint.textContent = l.length ? (from.length ? 'From your diary' : 'Recently in your diary') : only ? `Search for any film released in ${only}.` : ''; };
+  const near = () => { const w = q.toLowerCase(); return seen.filter(e => fits(e) && e.title.toLowerCase().includes(w)).slice(0, 6); };
   input.oninput = () => {
     q = input.value.trim(); clearTimeout(clock); ctl?.abort();
     if (!q) return idle();
@@ -120,15 +121,15 @@ function search({ title, pick, spot, many, has = () => false, from = [] }) {
     clock = setTimeout(async () => {
       const c = ctl = new AbortController();
       try {
-        const found = await searchFilms(q, c.signal); if (c !== ctl || !dlg.open) return;
+        const found = await searchFilms(q, c.signal, only); if (c !== ctl || !dlg.open) return;
         const got = new Set(mine.map(art)); paint([...mine, ...found.filter(f => !got.has(art(f)))].slice(0, 15), byHand());
-        hint.textContent = found.length || mine.length ? '' : 'Nothing by that name.';
+        hint.textContent = found.length || mine.length ? '' : only ? `Nothing by that name from ${only}.` : 'Nothing by that name.';
       } catch (e) { if (c === ctl && e.name !== 'AbortError') hint.textContent = 'Film search isn’t answering. Add it yourself, or try again in a minute.'; }
     }, 320);
   };
   hits.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    const f = b.hasAttribute('data-hand') ? { title: q, year: null, poster: null, hand: true } : shown[b.dataset.i];
+    const f = b.hasAttribute('data-hand') ? { title: q, year: only ? +only : null, poster: null, hand: true } : shown[b.dataset.i];
     if (!many) return pick(f, b);
     if (f.hand) { const y = q.match(/^(.*?)[\s(]+(\d{4})\)?$/); if (y) { f.title = y[1]; f.year = +y[2]; } }
     b.classList.toggle('chosen', pick(f, b)); burst0(b);
@@ -228,17 +229,17 @@ function listPage(l) {
 /* ---------- top ten ---------- */
 function top(ys) {
   html(yearPick(ys) || '<i hidden></i>');
-  const s = yearStats(), mine = d.tops[year]?.length, list = s ? topOf(d, s, year) : (d.tops[year] || []);
+  const s = yearStats(), fresh = releasedIn(year), mine = d.tops[year]?.some(fresh), list = topOf(d, s, year);
   const set = next => { d.tops[year] = next.map(({ title, year, poster }) => ({ title, year, poster })); dress(d); const won = award(d, today()); store(); refresh(); party(won); };
   const first = list[0], h = first ? hueOf(first) : { deep: '#2a313b' };
-  const el = html(`<div class="topten" style="--deep:${h.deep}"><div class="lead">${first ? `<div class="stagecard">${card(first, { rank: 1 })}</div>` : ''}</div><div><h2>${words(`My top ${list.length || 10} of ${year}`)}</h2><p>${mine ? 'In the order you chose.' : 'Built from your ratings. Drag a film to change it.'}</p><ol class="ranks"></ol>
+  const el = html(`<div class="topten" style="--deep:${h.deep}"><div class="lead">${first ? `<div class="stagecard">${card(first, { rank: 1 })}</div>` : ''}</div><div><h2>${words(`My top ${list.length || 10} of ${year}`)}</h2><p>${mine ? `Films released in ${year}, in the order you chose.` : list.length ? `Films released in ${year}, ranked by your ratings. Drag one to change the order.` : `Only films released in ${year} go here. Rate one in your diary, or add it yourself.`}</p><ol class="ranks"></ol>
     <div class="row">${list.length < 10 ? '<button class="pill" data-add>Add a film</button>' : ''}${list.length ? '<button class="pill hollow" data-save>Save as image</button>' : ''}${mine ? '<button class="link" data-reset>Go back to my ratings</button>' : ''}</div></div></div>`);
   light(first); if (first) paintCards(el, [first]);
   ranks(el.querySelector('ol'), list, set);
   const add = el.querySelector('[data-add]'), have = new Set(list.map(art));
-  if (add) add.onclick = () => search({ title: `Add to your ${year} top 10`, spot: add, from: s ? s.every.filter(e => !have.has(art(e))) : [], pick: f => { if (have.has(art(f))) return toast('That one is already in.'); remember(f); dlg.close(); set([...list, f]); hooks.look(d, [f]); } });
+  if (add) add.onclick = () => search({ title: `Add to your ${year} top 10`, spot: add, only: year, from: s ? s.every.filter(e => fresh(e) && !have.has(art(e))) : [], pick: f => { if (have.has(art(f))) return toast('That one is already in.'); remember(f); dlg.close(); set([...list, f]); hooks.look(d, [f]); } });
   const r = el.querySelector('[data-reset]'); if (r) r.onclick = () => { delete d.tops[year]; store(); refresh(); };
-  const sv = el.querySelector('[data-save]'); if (sv) sv.onclick = () => hooks.save(sv, () => tenImage({ name: d.name, full: year, top: list }), `${year}-top-${list.length}`);
+  const sv = el.querySelector('[data-save]'); if (sv) sv.onclick = () => hooks.save(sv, () => tenImage({ name: d.name, full: year, span: ` of ${year}`, top: list }), `${year}-top-${list.length}`);
 }
 
 // A ranked list. With a change handler, rows can be dragged, moved with arrow keys and removed.
