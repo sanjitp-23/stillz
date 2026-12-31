@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stillz, your film journal</title>
+<meta name="description" content="Stillz is a film journal with playlists, badges and a yearly wrap. Works with or without Letterboxd.">
+<meta name="theme-color" content="#14181c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314181c'/><path d='M17 13.5H28L15 18.5H4z' fill='%23c95f00'/><path fill-rule='evenodd' fill='%23ff8000' d='M4 4H28V13.5H4zM4 18.5H28V28H4zM7 6v3h4V6zM14 6v3h4V6zM21 6v3h4V6zM7 23v3h4v-3zM14 23v3h4v-3zM21 23v3h4v-3z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/journal.css">
+</head>
+<body class="early">
+<main id="home">
+  <div id="drift" aria-hidden="true"></div>
+  <div class="hand" aria-hidden="true">
+    <div class="side a"></div><div class="side b"></div><div class="side c"></div><div class="side d"></div>
+    <div id="mine" class="holo"><div class="art"></div><b>you</b><div class="foot"><b>1</b><span><strong>Your film of the year</strong><em>★★★★★</em></span></div><i class="foil"></i></div>
+  </div>
+  <div class="pitch">
+  <p class="brand" role="img" aria-label="Stillz"></p>
+  <h1>Your film journal, wrapped every year.</h1>
+  <form id="form" novalidate>
+    <div class="seg2" role="group" aria-label="Account"><button type="button" data-way="up" aria-pressed="true">Sign up</button><button type="button" data-way="in" aria-pressed="false">Log in</button></div>
+    <div id="field"><input id="who" name="who" type="text" aria-label="Username" placeholder="Username" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="msg"><div id="secret"><input id="pass" name="password" type="password" aria-label="Password" placeholder="Password" maxlength="200" aria-describedby="msg"><button id="peek" type="button" aria-pressed="false">Show</button></div><button id="go" type="submit"><span>Open my journal</span><i aria-hidden="true"></i></button></div>
+    <p id="msg" role="status"></p>
+  </form>
+  <section id="full">
+    <div id="promo"><p>Keep a diary, log cinema visits, build playlists, earn badges.</p></div>
+    <div id="saved" hidden><button id="reopen" type="button"></button></div>
+    <div class="ways"><button class="link" type="button" data-way="lb">Play my Letterboxd wrap</button><button class="link" type="button" data-way="new">Try it without an account</button><label class="link">Open a backup or export<input type="file" accept=".zip,.csv,.json"></label></div>
+  </section>
+  </div>
+  <footer>An unofficial fan project, not affiliated with Letterboxd.</footer>
+</main>
+<section id="book" hidden aria-label="Film journal">
+  <header id="top"><p class="brand" role="img" aria-label="Stillz"></p><div><h1 id="bname"></h1><p id="bline"></p></div><button id="bplay" type="button"><i aria-hidden="true"></i><span></span></button><button id="session" type="button"></button></header>
+  <div id="page"></div>
+  <nav id="dock" aria-label="Journal"><button type="button" data-tab="diary">Diary</button><button type="button" data-tab="lists">Playlists</button><button type="button" id="log" aria-label="Log a film"></button><button type="button" data-tab="top">Top 10</button><button type="button" data-tab="badges">Badges</button></nav>
+</section>
+<dialog id="film" aria-label="Film"></dialog>
+<dialog id="sheet" aria-labelledby="hello">
+  <button id="shut" type="button" aria-label="Close"></button>
+  <h2 id="hello">Let’s get your whole year.</h2>
+  <p>Letterboxd only shares your last few films by ID. Your export has all of them, and you only do this once.</p>
+  <ol>
+    <li><b>Export</b><span>Open your Letterboxd data page and choose Export Your Data.</span><a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Open data page</a></li>
+    <li><b>Drop it here</b><span>Give me the ZIP exactly as it downloads.</span><label class="pick">Choose ZIP<input id="file" type="file" accept=".zip,.csv"></label></li>
+  </ol>
+  <p id="note" role="status"></p>
+  <div class="ways"><button id="begin" class="link" type="button" hidden>Open my journal with these</button><button id="quick" class="link" type="button" hidden></button></div>
+  <p class="fine">The ZIP is opened on your device and only your diary goes into your journal. Film titles and years go to Wikipedia to find posters.</p>
+</dialog>
+<dialog id="acct" aria-labelledby="aname">
+  <button class="x" type="button" aria-label="Close"></button>
+  <h2 id="aname"></h2>
+  <p>Your journal is saved to this account.</p>
+  <button id="aout" class="pill" type="button">Log out</button>
+  <form id="apass">
+    <h3>Change your password</h3>
+    <input class="sr" name="username" type="text" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    <label>Current password<input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <label>New password, at least 8 characters<input name="next" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+    <button class="pill hollow" type="submit">Change password</button>
+  </form>
+  <details><summary>Delete my account</summary>
+    <form id="adel"><p>This deletes your account and your whole journal for good. Back it up first if you might want it.</p><label>Password<input name="password" type="password" autocomplete="current-password" maxlength="200" required></label><button class="pill hollow" type="submit">Delete everything</button></form>
+  </details>
+  <p id="anote" role="status"></p>
+</dialog>
+<div id="stage" hidden role="region" aria-roledescription="story" aria-label="Your wrapped">
+  <div id="slides"></div>
+  <div id="bars" aria-hidden="true"></div>
+  <nav>
+    <button id="pause" aria-label="Pause"></button>
+    <button id="close" aria-label="Close"></button>
+  </nav>
+  <button id="prev" class="step" aria-label="Previous">‹</button>
+  <button id="next" class="step" aria-label="Next">›</button>
+  <p id="live" class="sr" aria-live="polite"></p>
+</div>
+<div id="party" role="dialog" aria-modal="true" aria-label="Badge unlocked" hidden></div>
+<div id="sparks" aria-hidden="true"></div>
+<p id="toast" role="status"></p>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
